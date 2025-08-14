@@ -1,0 +1,39 @@
+# CUDA/cuDNN runtime image for GPU inference.
+# Make sure this matches your host driver/toolkit versions.
+FROM nvidia/cuda:12.1.1-cudnn8-runtime-ubuntu22.04
+
+# Noninteractive apt; standard Python/pip defaults; shared HF cache
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    HF_HOME=/root/.cache/huggingface
+
+# System deps: python + pip + git. Symlink /usr/bin/python for parity with CPU image.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 python3-pip git \
+    && ln -s /usr/bin/python3 /usr/bin/python \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Dependency layer: base + GPU extras (e.g., auto-gptq, bitsandbytes, accelerate)
+COPY requirements.txt requirements-gpu.txt ./
+# (Optional) BuildKit pip cache: add --mount cache like in CPU Dockerfile.
+RUN python -m pip install --upgrade pip \
+    && pip install -r requirements.txt \
+    && pip install -r requirements-gpu.txt
+
+# App source
+COPY . .
+
+# Common ports: FastAPI 8000, Gradio 7860
+EXPOSE 8000 7860
+
+# Default to CLI; docker-compose will override for API/UI.
+ENTRYPOINT ["python", "cli.py"]
+
+# (Optional) performance/env knobs:
+# ENV PYTORCH_CUDA_ALLOC_CONF=max_split_size_mb:128,expandable_segments:True
+# ENV CUDA_LAUNCH_BLOCKING=0
+# ENV HF_HUB_ENABLE_HF_TRANSFER=1   # enable faster HF streaming downloads when available

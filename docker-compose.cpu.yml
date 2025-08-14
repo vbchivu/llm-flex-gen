@@ -1,0 +1,67 @@
+version: "3.9"
+
+# Reusable env across services
+x-common-env: &common-env
+  HF_HOME: /root/.cache/huggingface
+  # For gated repos, set a token (prefer passing via .env, not hardcoding here):
+  # HF_TOKEN: ${HF_TOKEN}
+
+# Named volume so model weights cache persist across runs/rebuilds
+volumes:
+  hf_cache: {}
+
+services:
+  # ----------------------- FastAPI service (CPU) ----------------------------
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.cpu
+    container_name: llm-flex-api
+    # Use uvicorn directly; compose env var with default (see note below).
+    command: uvicorn api:app --host 0.0.0.0 --port ${API_PORT-8000}
+    ports:
+      - "${API_PORT-8000}:8000" # external:internal
+    environment:
+      <<: *common-env
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+    # (Optional) Load .env for LLM_* keys into the container:
+    # env_file:
+    #   - .env
+    #
+    # (Optional) Healthcheck hitting /health:
+    # healthcheck:
+    #   test: ["CMD", "wget", "-qO-", "http://localhost:8000/health"]
+    #   interval: 20s
+    #   timeout: 5s
+    #   retries: 5
+
+  # ----------------------- Gradio UI service (CPU) --------------------------
+  ui:
+    build:
+      context: .
+      # For UI, CPU image is enough unless you explicitly want GPU.
+      # dockerfile: Dockerfile.cpu
+    container_name: llm-flex-ui
+    command: python ui_gradio.py
+    ports:
+      - "${UI_PORT-7860}:7860"
+    environment:
+      <<: *common-env
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+    # env_file:
+    #   - .env
+
+  # ----------------------- Optional: one-shot CLI ---------------------------
+  # Useful for quick smoke tests without attaching a shell.
+  # cli:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile.cpu
+  #   container_name: llm-flex-cli
+  #   entrypoint: ["python", "cli.py", "--prompt", "Hello from CPU!"]
+  #   environment:
+  #     <<: *common-env
+  #   volumes:
+  #     - hf_cache:/root/.cache/huggingface

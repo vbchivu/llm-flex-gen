@@ -1,0 +1,33 @@
+# Default, safe choices:
+runtime:
+  # auto: picks gpu if available, else cpu
+  device_preference: "auto"  # ["auto", "gpu", "cpu"]
+  seed: 42
+  use_tf32: true
+
+model:
+  # Pick one of these:
+  # 1) GPTQ on GPU
+  name: "TheBloke/Llama-2-7B-Chat-GPTQ"
+  format: "gptq"             # ["gptq", "hf"]
+  trust_remote_code: true
+
+  # If you want HF/bitsandbytes instead, set:
+  # name: "meta-llama/Llama-2-7b-chat-hf"
+  # format: "hf"
+  # use_bitsandbytes: true
+
+  use_bitsandbytes: false     # only used when format == "hf"
+  bnb_4bit: true
+  bnb_4bit_quant_type: "nf4"
+  double_quant: true
+
+  # CPU fallback model (better CPU experience than TinyLlama)
+  cpu_fallback_name: "Qwen/Qwen2-1.5B-Instruct"
+
+generation:
+  max_new_tokens: 256
+  temperature: 0.7
+  top_p: 0.9
+  repetition_penalty: 1.1
+  do_sample: true

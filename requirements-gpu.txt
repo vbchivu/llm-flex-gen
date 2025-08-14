@@ -1,0 +1,3 @@
+# Install *after* requirements.txt if you have a CUDA GPU
+auto-gptq>=0.7.1
+bitsandbytes>=0.43.0

@@ -1,0 +1,11 @@
+[project]
+name = "llm-flex-gen"
+version = "0.1.0"
+description = "Flexible CPU/GPU LLM text generation (GPTQ or HF/bnb) with a clean structure."
+authors = [{ name = "Vlad", email = "example@example.com" }]
+requires-python = ">=3.9"
+dependencies = []
+
+[tool.pytest.ini_options]
+addopts = "-q"
+pythonpath = ["."]

@@ -1,0 +1,38 @@
+# Minimal, portable CPU image for CLI / API / UI.
+# Python 3.11 slim base keeps image size small.
+FROM python:3.11-slim
+
+# Basic, sane Python/pip defaults
+ENV PYTHONDONTWRITEBYTECODE=1 \        # don't write .pyc files
+    PYTHONUNBUFFERED=1 \               # unbuffered stdout/stderr (nice for logs)
+    PIP_NO_CACHE_DIR=1 \               # keep layers lean during pip install
+    HF_HOME=/root/.cache/huggingface   # share HF cache across services/containers
+
+# System deps: git is enough for most HF repos (hf_hub handles large files).
+# If you need Git LFS, add: git-lfs (not required for standard hf downloads).
+RUN apt-get update && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# --- Dependency layer (maximizes build cache) -------------------------------
+# COPY only requirements first so "pip install" is cached when code changes but deps don't.
+COPY requirements.txt .
+# (Optional) Enable BuildKit pip cache:
+# RUN --mount=type=cache,target=/root/.cache/pip python -m pip install --upgrade pip && pip install -r requirements.txt
+RUN python -m pip install --upgrade pip && pip install -r requirements.txt
+
+# --- App source layer --------------------------------------------------------
+# Copy everything else after deps so code edits don't bust the deps cache.
+COPY . .
+
+# Expose common service ports; harmless if you only run CLI in this image.
+EXPOSE 8000 7860   # FastAPI 8000, Gradio 7860
+
+# Default container entry is the CLI; docker-compose can override the command for API/UI.
+ENTRYPOINT ["python", "cli.py"]
+
+# (Security hardening, optional)
+# Create a non-root user and switch to it:
+# RUN useradd -m -u 10001 appuser
+# USER appuser

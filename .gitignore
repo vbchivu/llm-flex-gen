@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+*.pth
+.cache/
+huggingface/
+data/
+.checkpoints/
+*.ipynb_checkpoints
+.env
+env
+.pytest_cache/
+_old/

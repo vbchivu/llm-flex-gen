@@ -1,0 +1,3 @@
+Explain the theory of relativity in simple terms.
+Write a haiku about GPUs.
+Give me 3 use-cases for 4-bit quantization in LLMs.

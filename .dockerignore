@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pkl
+
+# Envs & tooling
+.venv/
+.env
+*.env
+
+# VCS & OS
+.git/
+.gitignore
+.DS_Store
+
+# Caches
+.cache/
+**/.ipynb_checkpoints

@@ -1,0 +1,89 @@
+version: "3.9"
+
+x-common-env: &common-env
+  HF_HOME: /root/.cache/huggingface
+  # HF_TOKEN: ${HF_TOKEN}
+
+volumes:
+  hf_cache: {}
+
+# Reusable GPU reservation block (works under Swarm). For plain Docker Engine with
+# Compose v2, see notes below.
+x-gpu: &gpu
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - capabilities: ["gpu"]
+
+services:
+  # ----------------------- FastAPI service (GPU) ----------------------------
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.gpu
+    container_name: llm-flex-api-gpu
+    command: uvicorn api:app --host 0.0.0.0 --port ${API_PORT-8000}
+    ports:
+      - "${API_PORT-8000}:8000"
+    environment:
+      <<: *common-env
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+
+    # === Choose ONE GPU mechanism depending on your Docker setup ===
+    #
+    # A) Docker Engine + NVIDIA Container Toolkit (recommended):
+    #    Uncomment the runtime flag or device_requests (Compose v2+)
+    # runtime: nvidia
+    # deploy:                            # (Swarm-only; ignored by plain compose)
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: ["gpu"]
+    #
+    # B) Compose v2 "device_requests" (works without Swarm):
+    # device_requests:
+    #   - driver: "nvidia"
+    #     count: -1        # -1 = all GPUs
+    #     capabilities: ["gpu"]
+
+    # (Optional) Healthcheck hitting /health:
+    # healthcheck:
+    #   test: ["CMD", "wget", "-qO-", "http://localhost:8000/health"]
+    #   interval: 20s
+    #   timeout: 5s
+    #   retries: 5
+
+  # ----------------------- Gradio UI service (GPU) --------------------------
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.gpu
+    container_name: llm-flex-ui-gpu
+    command: python ui_gradio.py
+    ports:
+      - "${UI_PORT-7860}:7860"
+    environment:
+      <<: *common-env
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+
+    # Same GPU options as API; pick the one that matches your engine:
+    # runtime: nvidia
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: ["gpu"]
+    # device_requests:
+    #   - driver: "nvidia"
+    #     count: -1
+    #     capabilities: ["gpu"]
+
+    # (Optional) Increase shared memory if you see CUDA illegal memory access / NCCL issues:
+    # shm_size: "1g"
